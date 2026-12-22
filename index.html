@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sweepy: Clean Up Screenshots, Duplicates &amp; Blurry Photos, Privately</title>
+<meta name="description" content="Free photo declutterer that runs in your browser. Finds screenshots, duplicate and near-duplicate photos, blurry shots and text-heavy images, then lets you swipe through them: left to trash, right to keep. Your photos never leave your device.">
+<meta property="og:title" content="Sweepy: swipe your photo clutter away">
+<meta property="og:description" content="Find screenshots, duplicates and blurry photos and swipe them away. Private, in-browser, free.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5a36'/%3E%3Cpath d='M9 22l14-12M11 11h6M15 22h8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121212);--soft:light-dark(#f5f4f1,#1c1c1c);--ink:light-dark(#17171a,#f1f1f1);
+  --muted:light-dark(#6a6a72,#a4a4ab);--line:light-dark(#e6e4df,#2c2c2c);
+  --trash:#ff5a36;--keep:#16a06a;--accent:#ff5a36;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:11px 17px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.trash{background:var(--trash);border-color:var(--trash);color:#fff}
+.btn.keep{background:var(--keep);border-color:var(--keep);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:0 auto;padding:0 20px;height:62px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:21px;display:flex;align-items:center;gap:9px;letter-spacing:-.01em}
+.brand span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;font-size:17px}
+.pill{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--keep)}
+
+/* start screen */
+.start{max-width:1240px;margin:0 auto;padding:56px 20px 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.04;margin:0 0 18px;letter-spacing:-.02em}
+.lead{font-size:18px;color:var(--muted);max-width:32em;margin:0 0 28px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.drop{margin-top:18px;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:15px}
+body.dragging .drop{border-color:var(--accent);color:var(--ink)}
+.demo-cards{position:relative;height:420px}
+.demo-cards div{position:absolute;width:62%;aspect-ratio:3/4;border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.16);display:grid;place-items:end start;padding:16px;color:#fff;font-weight:700;font-size:15px}
+.demo-cards .c1{left:4%;top:40px;transform:rotate(-9deg);background:linear-gradient(160deg,#cfd8e3,#8fa1b8)}
+.demo-cards .c2{left:20%;top:16px;transform:rotate(4deg);background:linear-gradient(160deg,#ffcf9f,#ff7e5f)}
+.demo-cards .c3{left:34%;top:0;transform:rotate(12deg);background:linear-gradient(160deg,#9be7c4,#20a978)}
+.demo-cards b{background:rgba(0,0,0,.35);padding:5px 10px;border-radius:20px}
+.features{max-width:1240px;margin:0 auto;padding:10px 20px 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px}
+.features div{border-top:2px solid var(--ink);padding-top:12px}
+.features b{display:block;margin-bottom:4px}
+.features span{color:var(--muted);font-size:15px}
+
+/* scanning */
+.scan{max-width:640px;margin:0 auto;padding:90px 20px;text-align:center}
+.prog{height:12px;background:var(--soft);border-radius:8px;overflow:hidden;margin:20px 0 10px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+/* review */
+.review{max-width:1240px;margin:0 auto;padding:20px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px}
+.side h3{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 10px}
+.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.stat b{font-variant-numeric:tabular-nums}
+.big{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:4px 0 2px;color:var(--trash);font-variant-numeric:tabular-nums}
+.side section{margin-bottom:26px}
+.side .btn{width:100%;margin-top:8px}
+.side select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:44px}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.deck{display:flex;flex-direction:column;align-items:center}
+#cardWrap{width:100%;display:flex;justify-content:center}
+.counter{color:var(--muted);font-size:14px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.card{position:relative;width:min(100%,640px);height:min(62vh,560px);border-radius:20px;background:var(--soft);overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.12);touch-action:pan-y;user-select:none;cursor:grab}
+.card img.main{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.card .stamp{position:absolute;top:24px;padding:6px 14px;border:4px solid;border-radius:10px;font-weight:900;font-size:28px;letter-spacing:.04em;opacity:0;transform:rotate(-12deg)}
+.stamp.t{right:24px;color:var(--trash);border-color:var(--trash)}
+.stamp.k{left:24px;color:var(--keep);border-color:var(--keep);transform:rotate(12deg)}
+.chips{position:absolute;left:14px;bottom:14px;right:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end}
+.chip{background:rgba(20,20,20,.72);color:#fff;font-size:13px;font-weight:600;padding:5px 11px;border-radius:20px}
+.orig{position:absolute;right:14px;top:14px;width:118px;background:rgba(20,20,20,.72);border-radius:12px;padding:6px;color:#fff;font-size:11.5px;text-align:center}
+.orig img{width:100%;height:80px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}
+.meta{margin:12px 0 4px;color:var(--muted);font-size:14px;text-align:center;overflow-wrap:anywhere;max-width:640px}
+.decide{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.decide .btn{min-width:130px}
+.done{text-align:center;padding:60px 20px;max-width:560px}
+.done h2{font-size:32px;margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.about{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:44px 20px 50px}
+.about h2{font-size:26px;margin:0 0 12px}
+.about details{border-top:1px solid var(--line);padding:12px 0;max-width:760px}
+.about summary{cursor:pointer;font-weight:600}
+.about details p{color:var(--muted);margin:8px 0 0}
+footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var(--muted);font-size:13px}
+@media(max-width:860px){
+  .start{grid-template-columns:1fr;padding-top:36px}
+  .demo-cards{height:300px}
+  .review{grid-template-columns:1fr}
+  .side{order:2}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span>✓</span>Sweepy</div><div class="pill">Photos never leave your device</div></div></header>
+
+<main>
+  <section id="vStart">
+    <div class="start">
+      <div>
+        <h1>Swipe away screenshots, duplicates and blurry photos</h1>
+        <p class="lead">Sweepy scans a folder of photos right in your browser, finds the clutter, and lets you clear it in minutes: left to trash, right to keep.</p>
+        <div class="ctas">
+          <button class="btn primary" id="btnFolder">Choose a photo folder</button>
+          <button class="btn" id="btnFiles">Choose photos</button>
+        </div>
+        <input type="file" id="inFolder" webkitdirectory multiple hidden>
+        <input type="file" id="inFiles" accept="image/*" multiple hidden>
+        <div class="drop">…or drop photos anywhere on this page</div>
+      </div>
+      <div class="demo-cards" aria-hidden="true">
+        <div class="c1"><b>Screenshot</b></div>
+        <div class="c2"><b>Duplicate</b></div>
+        <div class="c3"><b>Keep</b></div>
+      </div>
+    </div>
+    <div class="features">
+      <div><b>Finds the clutter</b><span>Screenshots, exact and near duplicates, blurry shots, text-heavy images and tiny thumbnails.</span></div>
+      <div><b>Fast to review</b><span>Arrow keys or swipe. Trash every duplicate in one click, and undo anything.</span></div>
+      <div><b>Totally private</b><span>Nothing is uploaded. All analysis runs on your own device.</span></div>
+      <div><b>Safe cleanup</b><span>Trashed photos move to a "_to-delete" folder you can check before emptying.</span></div>
+    </div>
+  </section>
+
+  <section id="vScan" hidden>
+    <div class="scan">
+      <h2 id="scanTitle">Scanning photos…</h2>
+      <div class="prog"><i id="scanBar"></i></div>
+      <div class="hint" id="scanText"></div>
+    </div>
+  </section>
+
+  <section id="vReview" hidden>
+    <div class="review">
+      <aside class="side">
+        <section>
+          <h3>Space you can free</h3>
+          <div class="big" id="freed">0 MB</div>
+          <div class="stat"><span>Trashed</span><b id="nTrash">0</b></div>
+          <div class="stat"><span>Kept</span><b id="nKeep">0</b></div>
+          <div class="stat"><span>Left to review</span><b id="nLeft">0</b></div>
+        </section>
+        <section>
+          <h3>What to review</h3>
+          <select id="filter">
+            <option value="flagged">Suggested clutter only</option>
+            <option value="dup">Duplicates</option>
+            <option value="shot">Screenshots</option>
+            <option value="blur">Blurry photos</option>
+            <option value="text">Text-heavy images</option>
+            <option value="all">Every photo</option>
+          </select>
+          <button class="btn" id="btnTrashDups">Trash all duplicates</button>
+          <p class="hint" id="dupHint"></p>
+        </section>
+        <section>
+          <h3>Finish</h3>
+          <button class="btn trash" id="btnMove" hidden>Move trashed to "_to-delete"</button>
+          <button class="btn" id="btnList">Download list of trashed files</button>
+          <button class="btn" id="btnZip">Download kept photos (ZIP)</button>
+          <p class="hint" id="finishHint"></p>
+        </section>
+        <section>
+          <h3>Found in this folder</h3>
+          <div id="found"></div>
+        </section>
+      </aside>
+      <div class="deck">
+        <div class="counter" id="counter"></div>
+        <div id="cardWrap"></div>
+        <div class="meta" id="meta"></div>
+        <div class="decide" id="decide">
+          <button class="btn trash" id="btnTrash">← Trash</button>
+          <button class="btn" id="btnUndo">Undo</button>
+          <button class="btn keep" id="btnKeep">Keep →</button>
+        </div>
+        <p class="hint">Keys: <b>←</b> trash, <b>→</b> keep, <b>Z</b> undo. On touch screens, swipe the photo.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="about">
+  <h2>Questions</h2>
+  <details><summary>Are my photos uploaded?</summary><p>No. Sweepy runs completely in your browser. Photos are read from your disk, analyzed on your device, and never sent anywhere.</p></details>
+  <details><summary>Does Sweepy delete anything?</summary><p>Not on its own. In Chrome and Edge, after choosing a folder, you can move trashed photos into a "_to-delete" folder inside it, so you can look them over and delete them yourself. In other browsers you can download a list of the files you chose to trash.</p></details>
+  <details><summary>How does it spot duplicates?</summary><p>It makes a tiny fingerprint of each picture, so it also catches resized or re-saved copies. Within each group it keeps the highest-resolution copy and suggests trashing the rest.</p></details>
+  <details><summary>Why are some photos flagged by mistake?</summary><p>Screenshot, blur and text detection are educated guesses. That's why you always make the final call for each photo.</p></details>
+  <details><summary>What about iPhone HEIC photos?</summary><p>Most browsers can't read HEIC files yet, so Sweepy skips them. Safari on a Mac can usually open them.</p></details>
+</section>
+<footer>Sweepy · private photo cleanup in your browser</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const IMG_RE = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+const FLAG_NAMES = { dup: 'Duplicate', shot: 'Screenshot', blur: 'Blurry', text: 'Text-heavy', tiny: 'Tiny image' };
+let items = [], root = null, queue = [], qi = 0, history = [];
+
+const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+let tt;
+function toast(m, ms = 2600) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms); }
+function show(view) { for (const v of ['vStart', 'vScan', 'vReview']) $(v).hidden = v !== view; }
+
+/* ---------- collecting files ---------- */
+async function walk(dir, prefix, out) {
+  for await (const [name, h] of dir.entries()) {
+    if (name.startsWith('.') || name === '_to-delete') continue;
+    if (h.kind === 'directory') await walk(h, prefix + name + '/', out);
+    else if (IMG_RE.test(name)) out.push({ file: await h.getFile(), name, path: prefix + name, parent: dir });
+  }
+}
+$('btnFolder').addEventListener('click', async () => {
+  if (!window.showDirectoryPicker) return $('inFolder').click();
+  try {
+    const dir = await showDirectoryPicker({ id: 'sweepy', mode: 'read' });
+    show('vScan'); $('scanTitle').textContent = 'Finding photos…'; $('scanText').textContent = '';
+    const list = []; await walk(dir, '', list);
+    root = dir; start(list);
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not open that folder.'); show('vStart'); }
+});
+$('btnFiles').addEventListener('click', () => $('inFiles').click());
+for (const id of ['inFolder', 'inFiles']) $(id).addEventListener('change', e => {
+  const list = [...e.target.files].filter(f => IMG_RE.test(f.name) || f.type.startsWith('image/'))
+    .map(f => ({ file: f, name: f.name, path: f.webkitRelativePath || f.name, parent: null }));
+  e.target.value = ''; root = null; start(list);
+});
+let dragDepth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  if (!$('vStart').hidden) {
+    const list = [...(e.dataTransfer?.files || [])].filter(f => IMG_RE.test(f.name) || f.type.startsWith('image/'))
+      .map(f => ({ file: f, name: f.name, path: f.name, parent: null }));
+    root = null; start(list);
+  }
+});
+
+/* ---------- analysis ---------- */
+const ac = document.createElement('canvas');
+const ax = ac.getContext('2d', { willReadFrequently: true });
+const SCREEN_W = new Set([640, 720, 750, 828, 1080, 1125, 1170, 1179, 1242, 1284, 1290, 1320, 1440, 1536, 1600, 1668, 1920, 2048, 2160, 2560, 2880, 3024, 3840]);
+const RATIOS = [16 / 9, 19.5 / 9, 20 / 9, 19 / 9, 18 / 9, 16 / 10, 4 / 3, 3 / 2];
+
+async function analyze(it) {
+  let bmp;
+  try { bmp = await createImageBitmap(it.file); } catch { it.bad = true; return; }
+  it.w = bmp.width; it.h = bmp.height;
+  // Work on a small, smoothly downscaled copy for both the fingerprint and the quality checks.
+  const k = Math.min(1, 200 / Math.max(it.w, it.h)), W = Math.max(9, Math.round(it.w * k)), H = Math.max(8, Math.round(it.h * k));
+  ac.width = W; ac.height = H;
+  ax.imageSmoothingEnabled = true; ax.imageSmoothingQuality = 'high';
+  ax.drawImage(bmp, 0, 0, W, H);
+  bmp.close();
+  const d = ax.getImageData(0, 0, W, H).data, g = new Float32Array(W * H), buckets = new Map();
+  for (let i = 0; i < W * H; i++) {
+    g[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+    const key = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | (d[i * 4 + 2] >> 4);
+    buckets.set(key, (buckets.get(key) || 0) + 1);
+  }
+  // Difference hash from 9×8 block averages of the grayscale copy → 64 bits.
+  const cell = new Float64Array(72), cnt = new Uint32Array(72);
+  for (let y = 0; y < H; y++) { const cy = Math.min(7, Math.floor(y * 8 / H)); for (let x = 0; x < W; x++) { const c = cy * 9 + Math.min(8, Math.floor(x * 9 / W)); cell[c] += g[y * W + x]; cnt[c]++; } }
+  let ha = 0, hb = 0;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const i = y * 9 + x, bit = cell[i] / cnt[i] > cell[i + 1] / cnt[i + 1] ? 1 : 0, n = y * 8 + x;
+    if (n < 32) ha = (ha | (bit << n)) >>> 0; else hb = (hb | (bit << (n - 32))) >>> 0;
+  }
+  it.hash = [ha, hb];
+  let sum = 0, sum2 = 0, n = 0, edges = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, lap = g[i - 1] + g[i + 1] + g[i - W] + g[i + W] - 4 * g[i];
+    sum += lap; sum2 += lap * lap; n++;
+    if (Math.abs(lap) > 40) edges++;
+  }
+  const mean = sum / n;
+  it.sharp = sum2 / n - mean * mean;
+  it.edges = edges / n;
+  it.flat = [...buckets.values()].sort((p, q) => q - p).slice(0, 6).reduce((s, v) => s + v, 0) / (W * H);
+}
+
+function popcount(v) { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; }
+
+function classify() {
+  const ok = items.filter(it => !it.bad);
+  // Group near-identical pictures (Hamming distance ≤ 5 on the 64-bit hash).
+  const parent = ok.map((_, i) => i);
+  const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) {
+    const A = ok[i].hash, B = ok[j].hash;
+    if (popcount(A[0] ^ B[0]) + popcount(A[1] ^ B[1]) <= 5) parent[find(j)] = find(i);
+  }
+  const groups = new Map();
+  ok.forEach((it, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(it); });
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((p, q) => (q.w * q.h - p.w * p.h) || (q.file.size - p.file.size));
+    for (const it of g.slice(1)) { it.flags.add('dup'); it.dupOf = g[0]; }
+  }
+  for (const it of ok) {
+    const name = it.name, png = /\.png$/i.test(name) || it.file.type === 'image/png';
+    const long = Math.max(it.w, it.h), short = Math.min(it.w, it.h), ratio = long / short;
+    const screenRatio = RATIOS.some(r => Math.abs(ratio - r) < 0.015);
+    let shot = /screen ?shot|screenshot|scrn|capture|bildschirmfoto|captura/i.test(name);
+    if (!shot && png && screenRatio && (SCREEN_W.has(short) || SCREEN_W.has(long))) shot = true;
+    if (!shot && png && it.flat > 0.55 && screenRatio) shot = true;
+    if (shot) it.flags.add('shot');
+    if (!shot && it.flat > 0.62 && it.edges > 0.16) it.flags.add('text');
+    if (!shot && it.sharp < 35 && long >= 400) it.flags.add('blur');
+    if (long < 300) it.flags.add('tiny');
+  }
+}
+
+async function start(list) {
+  if (!list.length) { toast('No photos found there.'); show('vStart'); return; }
+  revokeAll();
+  items = list.map(x => ({ ...x, flags: new Set(), decision: null }));
+  history = [];
+  show('vScan'); $('scanTitle').textContent = `Scanning ${items.length.toLocaleString()} photos…`;
+  let done = 0;
+  const step = async () => {
+    while (done < items.length) {
+      const it = items[done++];
+      await analyze(it);
+      if (done % 4 === 0 || done === items.length) {
+        $('scanBar').style.width = (done / items.length * 100) + '%';
+        $('scanText').textContent = `${done.toLocaleString()} of ${items.length.toLocaleString()}`;
+      }
+    }
+  };
+  await Promise.all([step(), step(), step(), step()]);
+  classify();
+  const bad = items.filter(i => i.bad).length;
+  if (bad) toast(`${bad} file${bad === 1 ? '' : 's'} couldn't be read (often HEIC) and ${bad === 1 ? 'was' : 'were'} skipped.`, 4200);
+  $('btnMove').hidden = !root;
+  $('finishHint').textContent = root ? 'Nothing is deleted: trashed photos are moved into a "_to-delete" folder so you can check them first.'
+    : 'To move files into a "_to-delete" folder, use Chrome or Edge and choose a folder.';
+  renderFound();
+  $('filter').value = 'flagged';
+  buildQueue();
+  show('vReview');
+}
+
+/* ---------- review ---------- */
+const urls = new Map();
+function urlFor(it) { if (!urls.has(it)) urls.set(it, URL.createObjectURL(it.file)); return urls.get(it); }
+function revokeAll() { for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
+const ORDER = ['dup', 'shot', 'blur', 'text', 'tiny'];
+function rank(it) { const i = ORDER.findIndex(f => it.flags.has(f)); return i < 0 ? 9 : i; }
+
+function buildQueue() {
+  const f = $('filter').value;
+  queue = items.filter(it => !it.bad && !it.moved && (f === 'all' ? true : f === 'flagged' ? it.flags.size > 0 : it.flags.has(f)))
+    .sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
+  qi = queue.findIndex(it => !it.decision);
+  if (qi < 0) qi = queue.length;
+  renderCard(); renderStats();
+}
+function renderFound() {
+  const c = { dup: 0, shot: 0, blur: 0, text: 0, tiny: 0 };
+  for (const it of items) for (const f of it.flags) c[f]++;
+  $('found').innerHTML = `<div class="stat"><span>Photos scanned</span><b>${items.filter(i => !i.bad).length.toLocaleString()}</b></div>` +
+    ORDER.map(f => `<div class="stat"><span>${FLAG_NAMES[f]}</span><b>${c[f].toLocaleString()}</b></div>`).join('');
+  $('dupHint').textContent = c.dup ? `${c.dup} duplicate${c.dup === 1 ? '' : 's'} found. The best copy in each group is always kept.` : 'No duplicates found.';
+  $('btnTrashDups').disabled = !c.dup;
+}
+function renderStats() {
+  const trashed = items.filter(i => i.decision === 'trash');
+  $('freed').textContent = fmtSize(trashed.reduce((s, i) => s + i.file.size, 0)).replace(/^1 KB$/, '0 MB');
+  if (!trashed.length) $('freed').textContent = '0 MB';
+  $('nTrash').textContent = trashed.length.toLocaleString();
+  $('nKeep').textContent = items.filter(i => i.decision === 'keep').length.toLocaleString();
+  $('nLeft').textContent = queue.filter(i => !i.decision).length.toLocaleString();
+}
+
+function renderCard() {
+  const wrap = $('cardWrap'); wrap.textContent = '';
+  const it = queue[qi];
+  $('decide').hidden = !it;
+  if (!it) {
+    const left = items.filter(i => i.decision === 'trash' && !i.moved).length;
+    wrap.innerHTML = `<div class="done"><h2>All done here</h2><p class="hint">${queue.length ? 'You reviewed everything in this list.' : 'Nothing in this list.'} ${left ? `You've trashed ${left} photo${left === 1 ? '' : 's'}: use the buttons on the left to finish.` : 'Pick another list on the left to keep going.'}</p></div>`;
+    $('counter').textContent = ''; $('meta').textContent = '';
+    return;
+  }
+  $('counter').textContent = `${Math.min(qi + 1, queue.length).toLocaleString()} of ${queue.length.toLocaleString()}`;
+  const card = document.createElement('div'); card.className = 'card';
+  const img = document.createElement('img'); img.className = 'main'; img.alt = it.name; img.src = urlFor(it);
+  card.append(img);
+  card.insertAdjacentHTML('beforeend', '<div class="stamp t">TRASH</div><div class="stamp k">KEEP</div><div class="chips"></div>');
+  const chips = card.querySelector('.chips');
+  for (const f of ORDER) if (it.flags.has(f)) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = FLAG_NAMES[f]; chips.append(c); }
+  if (it.dupOf) {
+    const o = document.createElement('div'); o.className = 'orig';
+    const oi = document.createElement('img'); oi.src = urlFor(it.dupOf); oi.alt = '';
+    o.append(oi, document.createTextNode(`Best copy (kept): ${it.dupOf.w}×${it.dupOf.h}`));
+    card.append(o);
+  }
+  wrap.append(card);
+  $('meta').textContent = `${it.path} · ${it.w}×${it.h} · ${fmtSize(it.file.size)}${it.decision ? ` · marked ${it.decision}` : ''}`;
+  attachSwipe(card);
+  // Preload the next image.
+  if (queue[qi + 1]) { const n = new Image(); n.src = urlFor(queue[qi + 1]); }
+}
+
+function decide(choice) {
+  const it = queue[qi]; if (!it) return;
+  history.push({ it, prev: it.decision, qi });
+  it.decision = choice;
+  qi++;
+  while (qi < queue.length && queue[qi].decision && $('filter').value !== 'all') qi++;
+  renderCard(); renderStats();
+}
+function undo() {
+  const h = history.pop(); if (!h) return toast('Nothing to undo.');
+  h.it.decision = h.prev;
+  const idx = queue.indexOf(h.it); qi = idx >= 0 ? idx : h.qi;
+  renderCard(); renderStats();
+}
+function attachSwipe(card) {
+  let x0 = null, dx = 0;
+  const t = card.querySelector('.stamp.t'), k = card.querySelector('.stamp.k');
+  card.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
+  card.addEventListener('pointermove', e => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`;
+    t.style.opacity = Math.min(1, Math.max(0, -dx / 110)); k.style.opacity = Math.min(1, Math.max(0, dx / 110));
+  });
+  const end = () => {
+    if (x0 === null) return; x0 = null;
+    card.style.transition = 'transform .2s ease';
+    if (Math.abs(dx) > 110) {
+      card.style.transform = `translateX(${dx > 0 ? 700 : -700}px) rotate(${dx > 0 ? 25 : -25}deg)`;
+      setTimeout(() => decide(dx > 0 ? 'keep' : 'trash'), 160);
+    } else { card.style.transform = ''; t.style.opacity = 0; k.style.opacity = 0; }
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+
+$('btnTrash').addEventListener('click', () => decide('trash'));
+$('btnKeep').addEventListener('click', () => decide('keep'));
+$('btnUndo').addEventListener('click', undo);
+$('filter').addEventListener('change', buildQueue);
+$('btnTrashDups').addEventListener('click', () => {
+  const dups = items.filter(i => i.flags.has('dup') && !i.moved && i.decision !== 'trash');
+  if (!dups.length) return toast('All duplicates are already trashed.');
+  for (const it of dups) { history.push({ it, prev: it.decision, qi }); it.decision = 'trash'; }
+  buildQueue(); toast(`${dups.length} duplicate${dups.length === 1 ? '' : 's'} trashed. Undo works one photo at a time.`);
+});
+document.addEventListener('keydown', e => {
+  if ($('vReview').hidden || e.target.matches('input,select,textarea')) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); decide('trash'); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); decide('keep'); }
+  if (e.key.toLowerCase() === 'z' || e.key === 'Backspace') { e.preventDefault(); undo(); }
+});
+
+/* ---------- finishing ---------- */
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('btnList').addEventListener('click', () => {
+  const t = items.filter(i => i.decision === 'trash').map(i => i.path);
+  if (!t.length) return toast('You haven\'t trashed anything yet.');
+  download(new Blob([t.join('\n') + '\n'], { type: 'text/plain' }), 'sweepy-trashed-files.txt');
+});
+$('btnMove').addEventListener('click', async () => {
+  const list = items.filter(i => i.decision === 'trash' && !i.moved && i.parent);
+  if (!list.length) return toast('Nothing to move yet.');
+  try {
+    if ((await root.requestPermission({ mode: 'readwrite' })) !== 'granted') return toast('Sweepy needs permission to move files in that folder.');
+  } catch { return toast('Sweepy needs permission to move files in that folder.'); }
+  const btn = $('btnMove'); btn.disabled = true;
+  const dest = await root.getDirectoryHandle('_to-delete', { create: true });
+  const used = new Set(); for await (const [n] of dest.entries()) used.add(n.toLowerCase());
+  let moved = 0, failed = 0;
+  for (const it of list) {
+    btn.textContent = `Moving ${moved + failed + 1} of ${list.length}…`;
+    try {
+      let name = it.name, n = 1;
+      while (used.has(name.toLowerCase())) name = it.name.replace(/(\.[^.]+)?$/, m => ` (${n++})${m}`);
+      used.add(name.toLowerCase());
+      const fh = await dest.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(it.file); await w.close();
+      await it.parent.removeEntry(it.name);   // only after the copy is safely written
+      it.moved = true; moved++;
+    } catch { failed++; }
+  }
+  btn.disabled = false; btn.textContent = 'Move trashed to "_to-delete"';
+  toast(`${moved} photo${moved === 1 ? '' : 's'} moved to "_to-delete".${failed ? ` ${failed} couldn't be moved.` : ''} Delete that folder when you're happy.`, 5000);
+  buildQueue();
+});
+
+// ZIP (stored): file bodies stay as File references, so memory use stays low.
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8, c = 0xFFFFFFFF) { for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return c; }
+async function fileCrc(file) {
+  let c = 0xFFFFFFFF; const reader = file.stream().getReader();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; c = crc32(value, c); }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+$('btnZip').addEventListener('click', async () => {
+  const keep = items.filter(i => !i.bad && !i.moved && i.decision !== 'trash');
+  if (!keep.length) return toast('No photos to include.');
+  const total = keep.reduce((s, i) => s + i.file.size, 0);
+  if (total > 3.9e9 || keep.length > 65000) return toast('That is too much for one ZIP (4 GB max). Move trashed files instead.', 4000);
+  const btn = $('btnZip'); btn.disabled = true;
+  try {
+    const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+    const now = new Date(), dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (let i = 0; i < keep.length; i++) {
+      btn.textContent = `Packing ${i + 1} of ${keep.length}…`;
+      const f = keep[i].file, name = enc.encode(keep[i].path), crc = await fileCrc(f), size = f.size;
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+      parts.push(lh.buffer, name, f);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+      central.push(ch.buffer, name);
+      offset += 30 + name.length + size;
+    }
+    const cdSize = central.reduce((s, a) => s + a.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, keep.length, true); end.setUint16(10, keep.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    download(new Blob([...parts, ...central, end.buffer], { type: 'application/zip' }), 'sweepy-kept-photos.zip');
+  } catch (e) { toast('Could not build the ZIP: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Download kept photos (ZIP)'; }
+});
+}
+</script>
+</body>
+</html>
