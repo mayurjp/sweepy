@@ -3,10 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sweepy: Clean Up Screenshots, Duplicates &amp; Blurry Photos, Privately</title>
-<meta name="description" content="Free photo declutterer that runs in your browser. Finds screenshots, duplicate and near-duplicate photos, blurry shots and text-heavy images, then lets you swipe through them: left to trash, right to keep. Your photos never leave your device.">
+<title>Delete Duplicate &amp; Blurry Photos and Screenshots | Sweepy</title>
+<meta name="description" content="Find duplicate photos, screenshots and blurry shots in a folder, then swipe to keep or trash them. Your photos are never uploaded. Free.">
 <meta property="og:title" content="Sweepy: swipe your photo clutter away">
 <meta property="og:description" content="Find screenshots, duplicates and blurry photos and swipe them away. Private, in-browser, free.">
+<link rel="canonical" href="https://mayurjp.github.io/sweepy/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mayurjp.github.io/sweepy/">
+<meta property="og:site_name" content="Sweepy">
+<meta property="og:image" content="https://mayurjp.github.io/sweepy/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sweepy: swipe away screenshots, duplicates and blurry photos">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sweepy", "url": "https://mayurjp.github.io/sweepy/", "description": "Find duplicate photos, screenshots and blurry shots in a folder, then swipe to keep or trash them. Your photos are never uploaded. Free.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "image": "https://mayurjp.github.io/sweepy/og.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5a36'/%3E%3Cpath d='M9 22l14-12M11 11h6M15 22h8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -41,7 +52,7 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.04;margin:0 0 18px;letter-spacin
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
 .drop{margin-top:18px;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:15px}
 body.dragging .drop{border-color:var(--accent);color:var(--ink)}
-.demo-cards{position:relative;height:420px}
+.demo-cards{position:relative;width:100%;max-width:500px;aspect-ratio:1/1;margin:0 auto}
 .demo-cards div{position:absolute;width:62%;aspect-ratio:3/4;border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.16);display:grid;place-items:end start;padding:16px;color:#fff;font-weight:700;font-size:15px}
 .demo-cards .c1{left:4%;top:40px;transform:rotate(-9deg);background:linear-gradient(160deg,#cfd8e3,#8fa1b8)}
 .demo-cards .c2{left:20%;top:16px;transform:rotate(4deg);background:linear-gradient(160deg,#ffcf9f,#ff7e5f)}
@@ -94,11 +105,15 @@ body.dragging .drop{border-color:var(--accent);color:var(--ink)}
 footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var(--muted);font-size:13px}
 @media(max-width:860px){
   .start{grid-template-columns:1fr;padding-top:36px}
-  .demo-cards{height:300px}
+  .demo-cards{max-width:340px}
   .review{grid-template-columns:1fr}
   .side{order:2}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.more-tools{margin:12px 0 0;line-height:1.9;text-align:inherit}
+.more-tools a{color:inherit;font-weight:600;text-underline-offset:2px}
+.more-tools span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -198,7 +213,7 @@ footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var
   <details><summary>Why are some photos flagged by mistake?</summary><p>Screenshot, blur and text detection are educated guesses. That's why you always make the final call for each photo.</p></details>
   <details><summary>What about iPhone HEIC photos?</summary><p>Most browsers can't read HEIC files yet, so Sweepy skips them. Safari on a Mac can usually open them.</p></details>
 </section>
-<footer>Sweepy · private photo cleanup in your browser</footer>
+<footer>Sweepy · private photo cleanup in your browser<nav class="more-tools" aria-label="More free tools">More free tools: <span><a href="https://mayurjp.github.io/through-ball/">Through Ball</a> · daily football puzzle</span> &nbsp; <span><a href="https://mayurjp.github.io/chalkline/">Chalkline</a> · football tactics board</span> &nbsp; <span><a href="https://mayurjp.github.io/chalkline/lineup/">Lineup maker</a> · starting XI graphics</span> &nbsp; <span><a href="https://mayurjp.github.io/pixelbench/">Pixelbench</a> · sprite and pixel art tools</span> &nbsp; <span><a href="https://mayurjp.github.io/two-paths/">Two Paths</a> · debt vs investing</span> &nbsp; <span><a href="https://mayurjp.github.io/tidyfiles/">TidyFiles</a> · bulk file renamer</span></nav></footer>
 <div class="toast" id="toast"></div>
 
 <script>
